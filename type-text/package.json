@@ -1,0 +1,124 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "type-text",
+  "title": "Type Text",
+  "description": "Emit keystrokes to type text into the previously focused application, including remote consoles that cannot paste.",
+  "icon": "icon.png",
+  "author": "pascal-de-ladurantaye",
+  "license": "MIT",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Productivity"
+  ],
+  "keywords": [
+    "type",
+    "keystrokes",
+    "keyboard",
+    "noVNC",
+    "console",
+    "terminal",
+    "virtual machine"
+  ],
+  "preferences": [
+    {
+      "name": "focusDelay",
+      "title": "Focus Delay",
+      "description": "How long to wait after hiding Raycast before typing into the restored window.",
+      "type": "dropdown",
+      "required": true,
+      "default": "200",
+      "data": [
+        {
+          "title": "None",
+          "value": "0"
+        },
+        {
+          "title": "100 ms",
+          "value": "100"
+        },
+        {
+          "title": "200 ms (Recommended)",
+          "value": "200"
+        },
+        {
+          "title": "500 ms",
+          "value": "500"
+        },
+        {
+          "title": "1 second",
+          "value": "1000"
+        }
+      ]
+    },
+    {
+      "name": "characterDelay",
+      "title": "Typing Delay",
+      "description": "Delay between emitted keystrokes. Increase this if a remote console drops characters.",
+      "type": "dropdown",
+      "required": true,
+      "default": "20",
+      "data": [
+        {
+          "title": "None",
+          "value": "0"
+        },
+        {
+          "title": "5 ms",
+          "value": "5"
+        },
+        {
+          "title": "10 ms",
+          "value": "10"
+        },
+        {
+          "title": "20 ms (Recommended for remote consoles)",
+          "value": "20"
+        },
+        {
+          "title": "50 ms",
+          "value": "50"
+        },
+        {
+          "title": "100 ms",
+          "value": "100"
+        }
+      ]
+    }
+  ],
+  "commands": [
+    {
+      "name": "type-text",
+      "title": "Type Text",
+      "description": "Enter text and type it into the previously focused window using keyboard events.",
+      "mode": "view"
+    },
+    {
+      "name": "type-secret-text",
+      "title": "Type Secret Text",
+      "description": "Enter masked text and type it into the previously focused window using keyboard events.",
+      "mode": "view"
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^1.104.18",
+    "@raycast/utils": "^2.2.5"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.1.1",
+    "@types/node": "22.19.17",
+    "@types/react": "19.0.10",
+    "eslint": "^9.36.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3"
+  },
+  "scripts": {
+    "build": "ray build -e dist",
+    "dev": "ray develop",
+    "lint": "ray lint",
+    "fix-lint": "ray lint --fix",
+    "publish": "pnpm dlx @raycast/api@latest publish"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
