@@ -7,7 +7,7 @@ Type a string into the previously focused macOS window as individual keyboard ev
 - **Type Text**: opens a multiline text-entry form for ordinary visible text.
 - **Type Secret Text**: opens a masked field for passwords or other sensitive values.
 
-Submit either form with `⌘` + `Enter`. The command closes Raycast, waits briefly for the prior app to regain focus, and uses macOS `System Events` to issue keystrokes. Newlines in **Type Text** are sent as Return keys and tabs are sent as Tab keys.
+Submit either form with `⌘` + `Enter`. The command closes Raycast, waits briefly for the prior app to regain focus, and emits keyboard events through macOS CoreGraphics. Newlines in **Type Text** are sent as Return keys and tabs are sent as Tab keys.
 
 ## Install locally
 
@@ -26,11 +26,11 @@ After development mode has loaded the extension once, its commands remain availa
 
 ## Permissions
 
-On first use, macOS may request permission for Raycast to control the keyboard through `System Events`. Enable **Raycast** under:
+On first use, macOS may request permission for Raycast to control keyboard input. Enable **Raycast** under:
 
 **System Settings → Privacy & Security → Accessibility**
 
-You may also need to approve an Automation prompt for controlling `System Events`.
+Text outside the standard US/ANSI shell character set uses a `System Events` fallback and may also require an Automation permission prompt.
 
 ## Remote console reliability
 
@@ -39,7 +39,7 @@ The extension preferences include:
 - **Focus Delay**: time to allow the previous window to regain focus after Raycast closes. Default: 200 ms.
 - **Typing Delay**: delay between keys. Default: 20 ms, which is conservative for remote consoles.
 
-If noVNC loses characters, increase **Typing Delay** to 50 or 100 ms. If characters are typed into the wrong window, increase **Focus Delay**. Shell punctuation and numbers are emitted as physical US/ANSI key-code events because noVNC can drop character-based punctuation events such as hyphens.
+If noVNC loses characters, increase **Typing Delay** to 50 or 100 ms. If characters are typed into the wrong window, increase **Focus Delay**. Standard US/ANSI characters are sent as low-level key events. For uppercase letters and shifted symbols such as `&` and `|`, the extension sends physical Shift-down and Shift-up events around the base key because noVNC forwards key state to the remote guest.
 
 ## Limitations
 

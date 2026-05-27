@@ -6,124 +6,91 @@ const DEFAULT_FOCUS_DELAY_MS = 200;
 const DEFAULT_CHARACTER_DELAY_MS = 20;
 const MAX_DELAY_MS = 1_000;
 
-const TYPE_TEXT_APPLESCRIPT = `
-on emitCharacter(characterText)
-  set characterCode to id of characterText
+const TYPE_TEXT_JAVASCRIPT = String.raw`
+ObjC.import("CoreGraphics");
+ObjC.import("Foundation");
 
-  tell application "System Events"
-    -- noVNC reliably receives physical key-code events for shell punctuation,
-    -- while keystroke "-" and similar character events can be silently dropped.
-    -- These mappings represent a standard US/ANSI keyboard layout.
-    if characterCode is 10 or characterCode is 13 then
-      key code 36
-    else if characterCode is 9 then
-      key code 48
-    else if characterCode is 32 then
-      key code 49
-    else if characterCode is 45 then
-      key code 27
-    else if characterCode is 61 then
-      key code 24
-    else if characterCode is 91 then
-      key code 33
-    else if characterCode is 93 then
-      key code 30
-    else if characterCode is 92 then
-      key code 42
-    else if characterCode is 59 then
-      key code 41
-    else if characterCode is 39 then
-      key code 39
-    else if characterCode is 44 then
-      key code 43
-    else if characterCode is 46 then
-      key code 47
-    else if characterCode is 47 then
-      key code 44
-    else if characterCode is 96 then
-      key code 50
-    else if characterCode is 49 then
-      key code 18
-    else if characterCode is 50 then
-      key code 19
-    else if characterCode is 51 then
-      key code 20
-    else if characterCode is 52 then
-      key code 21
-    else if characterCode is 53 then
-      key code 23
-    else if characterCode is 54 then
-      key code 22
-    else if characterCode is 55 then
-      key code 26
-    else if characterCode is 56 then
-      key code 28
-    else if characterCode is 57 then
-      key code 25
-    else if characterCode is 48 then
-      key code 29
-    else if characterCode is 95 then
-      key code 27 using {shift down}
-    else if characterCode is 43 then
-      key code 24 using {shift down}
-    else if characterCode is 123 then
-      key code 33 using {shift down}
-    else if characterCode is 125 then
-      key code 30 using {shift down}
-    else if characterCode is 124 then
-      key code 42 using {shift down}
-    else if characterCode is 58 then
-      key code 41 using {shift down}
-    else if characterCode is 34 then
-      key code 39 using {shift down}
-    else if characterCode is 60 then
-      key code 43 using {shift down}
-    else if characterCode is 62 then
-      key code 47 using {shift down}
-    else if characterCode is 63 then
-      key code 44 using {shift down}
-    else if characterCode is 126 then
-      key code 50 using {shift down}
-    else if characterCode is 33 then
-      key code 18 using {shift down}
-    else if characterCode is 64 then
-      key code 19 using {shift down}
-    else if characterCode is 35 then
-      key code 20 using {shift down}
-    else if characterCode is 36 then
-      key code 21 using {shift down}
-    else if characterCode is 37 then
-      key code 23 using {shift down}
-    else if characterCode is 94 then
-      key code 22 using {shift down}
-    else if characterCode is 38 then
-      key code 26 using {shift down}
-    else if characterCode is 42 then
-      key code 28 using {shift down}
-    else if characterCode is 40 then
-      key code 25 using {shift down}
-    else if characterCode is 41 then
-      key code 29 using {shift down}
-    else
-      keystroke characterText
-    end if
-  end tell
-end emitCharacter
+const noFlags = 0;
+const shiftFlag = $.kCGEventFlagMaskShift;
+const plainKeys = {
+  9: 48, 10: 36, 13: 36, 32: 49,
+  39: 39, 44: 43, 45: 27, 46: 47, 47: 44,
+  48: 29, 49: 18, 50: 19, 51: 20, 52: 21,
+  53: 23, 54: 22, 55: 26, 56: 28, 57: 25,
+  59: 41, 61: 24, 91: 33, 92: 42, 93: 30, 96: 50,
+};
+const shiftedKeys = {
+  33: 18, 34: 39, 35: 20, 36: 21, 37: 23,
+  38: 26, 40: 25, 41: 29, 42: 28, 43: 24,
+  58: 41, 60: 43, 62: 47, 63: 44, 64: 19,
+  94: 22, 95: 27, 123: 33, 124: 42, 125: 30, 126: 50,
+};
+const letterKeys = {
+  a: 0, b: 11, c: 8, d: 2, e: 14, f: 3, g: 5, h: 4, i: 34,
+  j: 38, k: 40, l: 37, m: 46, n: 45, o: 31, p: 35, q: 12,
+  r: 15, s: 1, t: 17, u: 32, v: 9, w: 13, x: 7, y: 16, z: 6,
+};
 
-on run argv
-  set inputText to item 1 of argv
-  set typingDelay to (item 2 of argv) as real
+function pause(seconds) {
+  if (seconds > 0) {
+    $.NSThread.sleepForTimeInterval(seconds);
+  }
+}
 
-  repeat with inputCharacter in characters of inputText
-    my emitCharacter(contents of inputCharacter)
-    if typingDelay > 0 then delay typingDelay
-  end repeat
-end run
+function postKeyboardEvent(keyCode, keyDown, flags) {
+  const event = $.CGEventCreateKeyboardEvent(null, keyCode, keyDown);
+  $.CGEventSetFlags(event, flags);
+  $.CGEventPost($.kCGHIDEventTap, event);
+}
+
+function postKey(keyCode, shifted) {
+  if (shifted) {
+    // noVNC forwards physical pressed-key state to the guest. A Shift flag on
+    // the base key tells the browser about Shift, but does not press Shift in
+    // the VM, so '&' becomes '7'. Forward a physical left-Shift pair as well.
+    postKeyboardEvent(56, true, shiftFlag);
+    pause(0.01);
+  }
+
+  const flags = shifted ? shiftFlag : noFlags;
+  postKeyboardEvent(keyCode, true, flags);
+  postKeyboardEvent(keyCode, false, flags);
+
+  if (shifted) {
+    pause(0.01);
+    postKeyboardEvent(56, false, noFlags);
+  }
+}
+
+function emitCharacter(character) {
+  const characterCode = character.codePointAt(0);
+  const lowerCharacter = character.toLowerCase();
+
+  if (Object.prototype.hasOwnProperty.call(plainKeys, characterCode)) {
+    postKey(plainKeys[characterCode], false);
+  } else if (Object.prototype.hasOwnProperty.call(shiftedKeys, characterCode)) {
+    postKey(shiftedKeys[characterCode], true);
+  } else if (Object.prototype.hasOwnProperty.call(letterKeys, lowerCharacter)) {
+    postKey(letterKeys[lowerCharacter], character !== lowerCharacter);
+  } else {
+    Application("System Events").keystroke(character);
+  }
+}
+
+function run(argv) {
+  const inputText = argv[0];
+  const typingDelay = Number(argv[1]);
+
+  for (const character of inputText) {
+    emitCharacter(character);
+    pause(typingDelay);
+  }
+}
 `;
 
 /**
  * Hide Raycast and emit keyboard events into the application that regains focus.
- * System Events intentionally types rather than using a clipboard paste action,
+ * CoreGraphics posts hardware-like events rather than clipboard paste actions,
  * which makes this suitable for browser-based VM consoles such as noVNC.
  */
 export async function typeInFocusedWindow(text?: string): Promise<void> {
@@ -139,12 +106,13 @@ export async function typeInFocusedWindow(text?: string): Promise<void> {
   const characterDelayMs = milliseconds(preferences.characterDelay, DEFAULT_CHARACTER_DELAY_MS);
 
   // Keep a view command alive while Raycast is hidden. PopToRootType.Immediate
-  // unloads the submitted form before its delayed AppleScript can type.
+  // unloads the submitted form before its delayed keyboard events can type.
   await closeMainWindow({ clearRootSearch: true, popToRootType: PopToRootType.Suspended });
   await sleep(focusDelayMs);
 
   try {
-    await runAppleScript(TYPE_TEXT_APPLESCRIPT, [normalizedText, String(characterDelayMs / 1_000)], {
+    await runAppleScript(TYPE_TEXT_JAVASCRIPT, [normalizedText, String(characterDelayMs / 1_000)], {
+      language: "JavaScript",
       timeout: typingTimeout(normalizedText.length, characterDelayMs),
     });
   } catch {
